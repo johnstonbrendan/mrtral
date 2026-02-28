@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mrtral - Human LLM Simulator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;700;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface2: #1a1a2e;
+            --border: #2a2a3e;
+            --text: #e0e0e8;
+            --text-dim: #7a7a8e;
+            --accent: #ff6b2b;
+            --accent-glow: rgba(255, 107, 43, 0.3);
+            --green: #4ade80;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --blue: #60a5fa;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ── Intro Screen ── */
+        #intro-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 40px var(--accent-glow);
+            letter-spacing: -2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .logo-sub {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            margin-bottom: 2rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .intro-text {
+            max-width: 550px;
+            line-height: 1.7;
+            color: var(--text-dim);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .intro-text strong {
+            color: var(--text);
+        }
+
+        .intro-text .highlight {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .start-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        /* ── Game Screen ── */
+        #game-screen {
+            display: none;
+            min-height: 100vh;
+            padding-top: 1rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .top-bar .company {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+
+        .round-indicator {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .prompt-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .prompt-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin-bottom: 0.75rem;
+        }
+
+        .prompt-category {
+            display: inline-block;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            color: var(--text);
+        }
+
+        .response-area {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .response-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .response-label .cursor-blink {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--accent);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .response-textarea {
+            width: 100%;
+            min-height: 180px;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+
+        .response-textarea::placeholder {
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: var(--surface2);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ── Grading Result ── */
+        #result-screen {
+            display: none;
+            min-height: 100vh;
+            padding-top: 1rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .score-display {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .score-number {
+            font-size: 5rem;
+            font-weight: 900;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+        }
+
+        .score-label {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 0.5rem;
+        }
+
+        .score-bars {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .score-bar-item {
+            text-align: center;
+        }
+
+        .score-bar-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        .score-bar-track {
+            height: 6px;
+            background: var(--surface2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 0.3rem;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1s ease;
+        }
+
+        .score-bar-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .feedback-section {
+            margin-top: 1.5rem;
+        }
+
+        .feedback-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+            margin-bottom: 0.75rem;
+        }
+
+        .feedback-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .feedback-item.good { color: var(--green); }
+        .feedback-item.bad { color: var(--red); }
+
+        .flavor-text {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: var(--surface2);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 8px 8px 0;
+            font-style: italic;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        .comparison-section {
+            margin-top: 1rem;
+        }
+
+        .comparison-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.2s;
+        }
+
+        .comparison-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .comparison-content {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--surface2);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.6;
+            color: var(--text-dim);
+            white-space: pre-wrap;
+        }
+
+        .next-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        /* ── Weekly Report ── */
+        #report-screen {
+            display: none;
+            min-height: 100vh;
+            padding-top: 1rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .report-header {
+            text-align: center;
+            padding: 2rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-company {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .report-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--text-dim);
+            margin-top: 0.5rem;
+        }
+
+        .report-divider {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--border);
+            text-align: center;
+            margin: 1rem 0;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            overflow: hidden;
+        }
+
+        .report-status {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-status-emoji {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .report-status-tier {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .report-status-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .report-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            margin-top: 0.3rem;
+        }
+
+        .report-round {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .report-round-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .report-round-prompt {
+            font-size: 0.9rem;
+            color: var(--text);
+            flex: 1;
+            margin-right: 1rem;
+        }
+
+        .report-round-score {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .report-round-details {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        .report-round-flavor {
+            margin-top: 0.5rem;
+            font-style: italic;
+            color: var(--accent);
+            font-size: 0.8rem;
+        }
+
+        .play-again-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 1rem;
+        }
+
+        .play-again-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px var(--accent-glow);
+        }
+
+        /* ── Loading ── */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.active { display: block; }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .score-green { color: var(--green); }
+        .score-yellow { color: var(--yellow); }
+        .score-red { color: var(--red); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ── INTRO ── -->
+        <div id="intro-screen">
+            <div class="logo">Mrtral</div>
+            <div class="logo-sub">[ human intelligence division ]</div>
+            <div class="intro-text">
+                Congratulations! You just landed your <span class="highlight">dream job</span>
+                at <strong>Mrtral</strong>, the world's hottest AI company.
+                <br><br>
+                They gave you <strong>1 hour of training</strong> on how to respond like a
+                proper large language model. Unfortunately, you were so excited you
+                <span class="highlight">don't remember any of it</span>.
+                <br><br>
+                Today is your <strong>first day on the job</strong>. Real users are sending
+                real prompts. You need to respond exactly like an LLM would.
+                <br><br>
+                Your performance will be graded. Your manager will be watching.
+                <br><br>
+                <em style="color: var(--text-dim); font-size: 0.85rem;">
+                    Don't mess this up.
+                </em>
+            </div>
+            <button class="start-btn" onclick="startGame()">Clock In</button>
+        </div>
+
+        <!-- ── GAME ── -->
+        <div id="game-screen">
+            <div class="top-bar">
+                <div class="company">Mrtral</div>
+                <div class="round-indicator" id="round-indicator">PROMPT 1 / 5</div>
+            </div>
+
+            <div class="prompt-card">
+                <div class="prompt-label">Incoming Prompt</div>
+                <div class="prompt-category" id="prompt-category">knowledge</div>
+                <div class="prompt-text" id="prompt-text">Loading...</div>
+                <div class="prompt-hint" id="prompt-hint" style="margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-dim); font-style: italic;"></div>
+            </div>
+
+            <div id="error-banner" style="display:none; background: var(--surface2); border: 1px solid var(--red); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; color: var(--red); font-size: 0.85rem; text-align: center;"></div>
+
+            <div class="response-area">
+                <div class="response-label">
+                    Your Output <span class="cursor-blink"></span>
+                </div>
+                <textarea
+                    class="response-textarea"
+                    id="response-input"
+                    placeholder="Respond like an LLM would..."
+                ></textarea>
+            </div>
+
+            <button class="submit-btn" id="submit-btn" onclick="submitResponse()">
+                Generate Response <span style="opacity:0.5; font-size:0.75em; margin-left:0.5rem;">&#8984;+Enter</span>
+            </button>
+
+            <script>
+                document.getElementById('response-input').addEventListener('keydown', function(e) {
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        submitResponse();
+                    }
+                });
+            </script>
+
+            <div class="loading" id="grading-loading">
+                <div class="spinner"></div>
+                <div class="loading-text">Evaluating output quality...</div>
+            </div>
+        </div>
+
+        <!-- ── RESULT ── -->
+        <div id="result-screen">
+            <div class="top-bar">
+                <div class="company">Mrtral</div>
+                <div class="round-indicator" id="result-round-indicator">RESULT 1 / 5</div>
+            </div>
+
+            <div class="result-card">
+                <div class="score-display">
+                    <div class="score-number" id="result-score">75</div>
+                    <div class="score-label">Overall Score</div>
+                </div>
+
+                <div class="score-bars">
+                    <div class="score-bar-item">
+                        <div class="score-bar-label">Accuracy</div>
+                        <div class="score-bar-track">
+                            <div class="score-bar-fill" id="accuracy-bar" style="width: 0%"></div>
+                        </div>
+                        <div class="score-bar-value" id="accuracy-value">0</div>
+                    </div>
+                    <div class="score-bar-item">
+                        <div class="score-bar-label">Tone</div>
+                        <div class="score-bar-track">
+                            <div class="score-bar-fill" id="tone-bar" style="width: 0%"></div>
+                        </div>
+                        <div class="score-bar-value" id="tone-value">0</div>
+                    </div>
+                    <div class="score-bar-item">
+                        <div class="score-bar-label">Format</div>
+                        <div class="score-bar-track">
+                            <div class="score-bar-fill" id="format-bar" style="width: 0%"></div>
+                        </div>
+                        <div class="score-bar-value" id="format-value">0</div>
+                    </div>
+                </div>
+
+                <div class="feedback-section" id="highlights-section">
+                    <div class="feedback-title">What you did right</div>
+                    <div id="highlights-list"></div>
+                </div>
+
+                <div class="feedback-section" id="deductions-section">
+                    <div class="feedback-title">Where you went wrong</div>
+                    <div id="deductions-list"></div>
+                </div>
+
+                <div class="flavor-text" id="flavor-text"></div>
+
+                <div class="training-tip" id="training-tip" style="margin-top: 1.5rem; padding: 1rem; background: var(--surface2); border: 1px solid var(--yellow); border-left: 3px solid var(--yellow); border-radius: 0 8px 8px 0; font-size: 0.85rem; color: var(--yellow);"></div>
+
+                <div class="comparison-section" style="margin-top: 1.5rem;">
+                    <div class="feedback-title">What a real LLM said</div>
+                    <div class="comparison-content" id="comparison-content" style="display: block; margin-top: 0.5rem; padding: 1rem; background: var(--surface2); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.6; color: var(--text-dim); white-space: pre-wrap;"></div>
+                </div>
+            </div>
+
+            <button class="next-btn" id="next-btn" onclick="nextRound()">
+                Next Prompt
+            </button>
+        </div>
+
+        <!-- ── REPORT ── -->
+        <div id="report-screen">
+            <div class="report-header">
+                <div class="report-company">Mrtral</div>
+                <div class="report-title">Weekly Performance Report</div>
+            </div>
+
+            <div class="report-divider">────────────────────────────────────────</div>
+
+            <div class="report-status" id="report-status">
+                <div class="report-status-emoji" id="report-emoji"></div>
+                <div class="report-status-tier" id="report-tier"></div>
+                <div class="report-status-label" id="report-status-label"></div>
+            </div>
+
+            <div class="report-stats" id="report-stats"></div>
+
+            <div class="report-divider">────────────────────────────────────────</div>
+
+            <div id="report-rounds"></div>
+
+            <div class="report-divider">────────────────────────────────────────</div>
+
+            <button class="play-again-btn" onclick="location.reload()">
+                Apply for Re-training
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        let gameState = {
+            currentRound: 0,
+            totalRounds: 0,
+            hasNext: false,
+            nextPrompt: null
+        };
+
+        async function startGame() {
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+
+            const resp = await fetch('/api/start', { method: 'POST' });
+            const data = await resp.json();
+
+            gameState.totalRounds = data.total_rounds;
+            gameState.currentRound = 1;
+
+            showPrompt(data.prompt, 1, data.total_rounds);
+        }
+
+        function showPrompt(prompt, round, total) {
+            document.getElementById('prompt-text').textContent = prompt.user;
+            document.getElementById('prompt-category').textContent = prompt.category;
+            document.getElementById('prompt-hint').textContent = prompt.hint ? 'Tip: ' + prompt.hint : '';
+            document.getElementById('round-indicator').textContent = `PROMPT ${round} / ${total}`;
+            document.getElementById('response-input').value = '';
+            document.getElementById('submit-btn').disabled = false;
+            document.getElementById('grading-loading').classList.remove('active');
+            document.getElementById('error-banner').style.display = 'none';
+        }
+
+        async function submitResponse() {
+            const response = document.getElementById('response-input').value.trim();
+            if (!response) return;
+
+            document.getElementById('submit-btn').disabled = true;
+            document.getElementById('grading-loading').classList.add('active');
+
+            const resp = await fetch('/api/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ response })
+            });
+            const data = await resp.json();
+
+            if (data.error) {
+                document.getElementById('error-banner').textContent = data.error + ' (try again)';
+                document.getElementById('error-banner').style.display = 'block';
+                document.getElementById('submit-btn').disabled = false;
+                document.getElementById('grading-loading').classList.remove('active');
+                return;
+            }
+
+            gameState.hasNext = data.has_next;
+            gameState.nextPrompt = data.next_prompt;
+            gameState.currentRound = data.result.round;
+
+            showResult(data);
+        }
+
+        function showResult(data) {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            const result = data.result;
+            const grade = result.grade;
+            const score = grade.score;
+
+            // Score color
+            const scoreEl = document.getElementById('result-score');
+            scoreEl.textContent = score;
+            scoreEl.className = 'score-number ' + getScoreClass(score);
+
+            document.getElementById('result-round-indicator').textContent =
+                `RESULT ${result.round} / ${data.total_rounds}`;
+
+            // Score bars
+            animateBar('accuracy', grade.accuracy_score);
+            animateBar('tone', grade.tone_score);
+            animateBar('format', grade.format_score);
+
+            // Highlights
+            const highlightsList = document.getElementById('highlights-list');
+            highlightsList.innerHTML = '';
+            (grade.highlights || []).forEach(h => {
+                const div = document.createElement('div');
+                div.className = 'feedback-item good';
+                div.textContent = '+ ' + h;
+                highlightsList.appendChild(div);
+            });
+
+            // Deductions
+            const deductionsList = document.getElementById('deductions-list');
+            deductionsList.innerHTML = '';
+            (grade.deductions || []).forEach(d => {
+                const div = document.createElement('div');
+                div.className = 'feedback-item bad';
+                div.textContent = '- ' + d;
+                deductionsList.appendChild(div);
+            });
+
+            // Flavor text
+            document.getElementById('flavor-text').textContent =
+                '💬 Manager note: ' + (grade.flavor_text || '');
+
+            // Training tip
+            document.getElementById('training-tip').textContent =
+                '📋 Training Tip: ' + (grade.training_tip || '');
+
+            // LLM comparison (shown by default)
+            document.getElementById('comparison-content').textContent = result.llm_response;
+
+            // Next button
+            const nextBtn = document.getElementById('next-btn');
+            if (data.has_next) {
+                nextBtn.textContent = 'Next Prompt';
+                nextBtn.onclick = nextRound;
+            } else {
+                nextBtn.textContent = 'View Weekly Report';
+                nextBtn.onclick = showReport;
+            }
+        }
+
+        function animateBar(name, value) {
+            const bar = document.getElementById(`${name}-bar`);
+            const valEl = document.getElementById(`${name}-value`);
+
+            bar.style.background = getScoreColor(value);
+            valEl.className = 'score-bar-value ' + getScoreClass(value);
+            valEl.textContent = value;
+
+            setTimeout(() => {
+                bar.style.width = value + '%';
+            }, 100);
+        }
+
+        function getScoreColor(score) {
+            if (score >= 75) return 'var(--green)';
+            if (score >= 50) return 'var(--yellow)';
+            return 'var(--red)';
+        }
+
+        function getScoreClass(score) {
+            if (score >= 75) return 'score-green';
+            if (score >= 50) return 'score-yellow';
+            return 'score-red';
+        }
+
+        function nextRound() {
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+
+            showPrompt(
+                gameState.nextPrompt,
+                gameState.currentRound + 1,
+                gameState.totalRounds
+            );
+        }
+
+        async function showReport() {
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('report-screen').style.display = 'block';
+
+            const resp = await fetch('/api/report');
+            const report = await resp.json();
+
+            document.getElementById('report-emoji').textContent = report.status_emoji;
+            document.getElementById('report-tier').textContent = report.employee_tier;
+
+            const statusLabel = document.getElementById('report-status-label');
+            statusLabel.textContent = report.status;
+            if (report.overall_score >= 75) statusLabel.style.color = 'var(--green)';
+            else if (report.overall_score >= 50) statusLabel.style.color = 'var(--yellow)';
+            else statusLabel.style.color = 'var(--red)';
+
+            // Stats
+            const stats = report.summary_stats;
+            const statsEl = document.getElementById('report-stats');
+            statsEl.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value ${getScoreClass(stats.average_score)}">${stats.average_score}</div>
+                    <div class="stat-label">Average Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_prompts_handled}</div>
+                    <div class="stat-label">Prompts Handled</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value score-green">${stats.best_score}</div>
+                    <div class="stat-label">Best Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value score-red">${stats.worst_score}</div>
+                    <div class="stat-label">Worst Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.accuracy_avg}</div>
+                    <div class="stat-label">Accuracy Avg</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.tone_avg}</div>
+                    <div class="stat-label">Tone Avg</div>
+                </div>
+            `;
+
+            // Rounds
+            const roundsEl = document.getElementById('report-rounds');
+            roundsEl.innerHTML = '';
+            report.rounds.forEach((round, i) => {
+                const div = document.createElement('div');
+                div.className = 'report-round';
+                div.innerHTML = `
+                    <div class="report-round-header">
+                        <div class="report-round-prompt">"${round.prompt}"</div>
+                        <div class="report-round-score ${getScoreClass(round.score)}">${round.score}/100</div>
+                    </div>
+                    <div class="report-round-details">
+                        <span style="color: var(--green)">✓ ${(round.highlights || []).join(' ✓ ')}</span><br>
+                        <span style="color: var(--red)">✗ ${(round.deductions || []).join(' ✗ ')}</span>
+                    </div>
+                    <div class="report-round-flavor">💬 "${round.flavor_text}"</div>
+                `;
+                roundsEl.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
